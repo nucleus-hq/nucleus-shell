@@ -62,7 +62,7 @@ Key goals:
 * [zenith](https://github.com/xZepyx/zenith): Intelligence backend for nucleus-shell (required to use intelligence)
 
 > [!TIP]
-> Don't use this cli for nucleus: [cli](https://github.com/unf6/nucleus), it's not supported and nor will it work. 
+> Don't use this [cli](https://github.com/unf6/nucleus) for nucleus, it's not supported and nor will it work. 
 
 ---
 
