@@ -24,8 +24,8 @@ Key goals:
 - Prefer Usability
 - Composable modules, design and appearance
 
-> [!CAUTION]
-> nucleus-shell has been archived. There will be no longer support/development to it. End of story
+> [!NOTE]
+> nucleus-shell is back in development. Early development for v2 from 15 December. Until then v1 will get bug fixes to make it stable.
 
 > [!IMPORTANT]
 > * If you want to access the older releases refer to the [archive branch](https://github.com/nucleus-hq/nucleus-shell/tree/archive)
@@ -35,8 +35,7 @@ Key goals:
   Only open an issue if the problem is still reproducible on the latest source.
 
 > [!NOTE]
-> The rewrite was shutdown. The [v2](https://github.com/nucleus-hq/nucleus-shell/tree/v2) branch and [#46](https://github.com/nucleus-hq/nucleus-shell/pull/46) are for only historical remarks.
-
+> The rewrite is soon going to be continued. See [v2](https://github.com/nucleus-hq/nucleus-shell/tree/v2) branch and [#46](https://github.com/nucleus-hq/nucleus-shell/pull/46)
 
 ---
 
@@ -62,8 +61,8 @@ Key goals:
 * [nucleus-colorschemes](https://github.com/nucleus-hq/nucleus-colorschemes): Colorschemes for nucleus-shell
 * [zenith](https://github.com/xZepyx/zenith): Intelligence backend for nucleus-shell (required to use intelligence)
 
-> [!NOTE]
-> Note that any other repositories related to this project are community-made.
+> [!TIP]
+> Don't use this cli for nucleus: [cli](https://github.com/unf6/nucleus), it's not supported and nor will it work. 
 
 ---
 
@@ -208,11 +207,9 @@ Contributions are welcome. When contributing:
 
 <h2 align="center">✦ Team/Project Members ✦</h2>
 
-* [@xZepyx](https://github.com/xZepyx): Founder & Former Maintainer
+* [@xZepyx](https://github.com/xZepyx): Founder & Maintainer
 * [@TanujairamV](https://github.com/TanujairamV): Material UI Developer & Designer
 * [@Saturno](https://github.com/Saturno-0): Logical Developer
-
-* None of us ^ are working on this project anymore.
 
 ---
 
