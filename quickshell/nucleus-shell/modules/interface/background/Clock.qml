@@ -103,8 +103,7 @@ Scope {
                     drag.axis: Drag.XAndYAxis
                     acceptedButtons: Qt.RightButton
                     onReleased: {
-                        if (ma.button === Qt.RightButton)
-                            return
+                        // (acceptedButtons is right button only, so this is always a drag-release)
                         Config.updateKey("appearance.background.clock.xPos", rootContentContainer.x);
                         Config.updateKey("appearance.background.clock.yPos", rootContentContainer.y);
                     }

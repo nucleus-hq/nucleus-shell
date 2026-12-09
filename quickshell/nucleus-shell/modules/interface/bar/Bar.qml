@@ -18,11 +18,13 @@ Scope {
 
             required property var modelData
             property string displayName: modelData.name
-            property int rd: ConfigResolver.bar(displayName).radius * Config.runtime.appearance.rounding.factor // So it won't be modified when factor is 0
-            property int margin: ConfigResolver.bar(displayName).margins
-            property bool floating: ConfigResolver.bar(displayName).floating
-            property bool merged: ConfigResolver.bar(displayName).merged
-            property string pos: ConfigResolver.bar(displayName).position
+            // Fully resolved config for THIS monitor (global bar + per-monitor override if enabled)
+            readonly property var cfg: ConfigResolver.bar(displayName)
+            property int rd: cfg.radius * Config.runtime.appearance.rounding.factor // So it won't be modified when factor is 0
+            property int margin: cfg.margins
+            property bool floating: cfg.floating
+            property bool merged: cfg.merged
+            property string pos: cfg.position
             property bool vertical: pos === "left" || pos === "right"
             // Simple position properties
             property bool attachedTop: pos === "top"
@@ -31,19 +33,19 @@ Scope {
             property bool attachedRight: pos === "right"
 
             screen: modelData // Show bar on all screens
-            visible: ConfigResolver.bar(displayName).enabled && Config.initialized
+            visible: cfg.enabled && Config.initialized
             WlrLayershell.namespace: "nucleus:bar"
-            exclusiveZone: ConfigResolver.bar(displayName).floating ? ConfigResolver.bar(displayName).density + Metrics.margin("tiny") : ConfigResolver.bar(displayName).density
-            implicitHeight: ConfigResolver.bar(displayName).density // density === height. (horizontal orientation)
-            implicitWidth: ConfigResolver.bar(displayName).density // density === width. (vertical orientation)
+            exclusiveZone: cfg.floating ? cfg.density + Metrics.margin("tiny") : cfg.density
+            implicitHeight: cfg.density // density === height. (horizontal orientation)
+            implicitWidth: cfg.density // density === width. (vertical orientation)
             color: "transparent" // Keep panel window's color transparent, so that it can be modified by background rect
 
             // This is probably a little weird way to set anchors but I think it's the best way. (and it works)
             anchors {
-                top: ConfigResolver.bar(displayName).position === "top" || ConfigResolver.bar(displayName).position === "left" || ConfigResolver.bar(displayName).position === "right"
-                bottom: ConfigResolver.bar(displayName).position === "bottom" || ConfigResolver.bar(displayName).position === "left" || ConfigResolver.bar(displayName).position === "right"
-                left: ConfigResolver.bar(displayName).position === "left" || ConfigResolver.bar(displayName).position === "top" || ConfigResolver.bar(displayName).position === "bottom"
-                right: ConfigResolver.bar(displayName).position === "right" || ConfigResolver.bar(displayName).position === "top" || ConfigResolver.bar(displayName).position === "bottom"
+                top: cfg.position === "top" || cfg.position === "left" || cfg.position === "right"
+                bottom: cfg.position === "bottom" || cfg.position === "left" || cfg.position === "right"
+                left: cfg.position === "left" || cfg.position === "top" || cfg.position === "bottom"
+                right: cfg.position === "right" || cfg.position === "top" || cfg.position === "bottom"
             }
 
             margins {
@@ -87,11 +89,13 @@ Scope {
 
             // Hugging Corners also work as screen borders.
             HuggingCorners {
-                opacity: ConfigResolver.bar(bar.displayName).gothCorners && !ConfigResolver.bar(bar.displayName).floating && ConfigResolver.bar(bar.displayName).enabled && !ConfigResolver.bar(bar.displayName).merged ? 1 : 0
+                screen: bar.screen // without this the corner windows land on the default screen
+                opacity: bar.cfg.gothCorners && !bar.cfg.floating && bar.cfg.enabled && !bar.cfg.merged ? 1 : 0
             }
 
             GothCorners {
-                opacity: ConfigResolver.bar(bar.displayName).gothCorners && !ConfigResolver.bar(bar.displayName).floating && ConfigResolver.bar(bar.displayName).enabled && !ConfigResolver.bar(bar.displayName).merged ? 1 : 0
+                screen: bar.screen
+                opacity: bar.cfg.gothCorners && !bar.cfg.floating && bar.cfg.enabled && !bar.cfg.merged ? 1 : 0
             }
 
             StyledRect {

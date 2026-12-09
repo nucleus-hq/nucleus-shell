@@ -9,7 +9,13 @@ import qs.services
 
 ContentMenu {
 
-    property string displayName: root.screen?.name ?? ""
+    // Monitor being edited (defaults to the first one)
+    property string selectedMonitor: ""
+    readonly property var monitorNames: Xrandr.monitors.map(m => m.name)
+    readonly property string displayName: (selectedMonitor !== "" && monitorNames.indexOf(selectedMonitor) !== -1)
+        ? selectedMonitor
+        : (monitorNames.length > 0 ? monitorNames[0] : "")
+    readonly property bool hasOwnWallpaper: ConfigResolver.hasWallpaperOverride(displayName)
 
     property var intervalOptions: [{
         "value": 5, "label": "5 minutes"
@@ -42,6 +48,15 @@ ContentMenu {
             Layout.fillWidth: true
             spacing: Metrics.spacing(16)
 
+            StyledDropDown {
+                visible: monitorNames.length > 1
+                Layout.fillWidth: true
+                label: "Monitor"
+                model: monitorNames
+                currentIndex: Math.max(0, monitorNames.indexOf(displayName))
+                onSelectedIndexChanged: index => selectedMonitor = monitorNames[index]
+            }
+
             ClippingRectangle {
                 id: wpContainer
 
@@ -56,18 +71,10 @@ ContentMenu {
                 Image {
                     anchors.fill: parent
                     fillMode: Image.PreserveAspectCrop
-                    cache: true
+                    asynchronous: true
+                    cache: false
 
-                    property string previewImg: {
-                        const displays = Config.runtime.monitors
-                        const fallback = Config.runtime.appearance.background.defaultPath
-
-                        if (!displays)
-                            return fallback
-
-                        const monitor = displays?.[displayName]
-                        return monitor?.wallpaper ?? fallback
-                    }
+                    readonly property string previewImg: ConfigResolver.wallpaper(displayName)
 
                     source: previewImg + "?t=" + Date.now()
                     opacity: Config.runtime.appearance.background.enabled ? 1 : 0
@@ -86,15 +93,43 @@ ContentMenu {
                 }
             }
 
-            StyledButton {
-                icon: "wallpaper"
-                text: "Change Wallpaper"
+            StyledText {
                 Layout.fillWidth: true
+                font.pixelSize: Metrics.fontSize("small")
+                color: Appearance.m3colors.m3onSurfaceVariant
+                wrapMode: Text.WordWrap
+                text: displayName === ""
+                    ? "No monitors found."
+                    : (hasOwnWallpaper
+                        ? displayName + " has its own wallpaper."
+                        : displayName + " uses the global wallpaper.")
+            }
 
-                onClicked: {
-                    Quickshell.execDetached([
-                        "nucleus","ipc","call","background","change"
-                    ])
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: Metrics.spacing(12)
+
+                StyledButton {
+                    icon: "wallpaper"
+                    text: "Change Wallpaper" + (monitorNames.length > 1 ? " (" + displayName + ")" : "")
+                    Layout.fillWidth: true
+                    enabled: displayName !== ""
+
+                    onClicked: {
+                        Quickshell.execDetached([
+                            "nucleus", "ipc", "call", "background", "changeFor", displayName
+                        ])
+                    }
+                }
+
+                StyledButton {
+                    visible: hasOwnWallpaper
+                    icon: "restart_alt"
+                    text: "Use Global"
+                    secondary: true
+                    Layout.preferredWidth: 180
+
+                    onClicked: Config.updateKey(["monitors", displayName, "wallpaper"], undefined)
                 }
             }
 

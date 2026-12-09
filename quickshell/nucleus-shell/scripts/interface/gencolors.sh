@@ -35,6 +35,8 @@ fi
 # Strip file:// prefix if present
 if [[ "$WALLPAPER_PATH" == file://* ]]; then
     WALLPAPER_PATH="${WALLPAPER_PATH#file://}"
+    # file:// urls are percent-encoded (spaces -> %20, ...): decode back to a real path
+    WALLPAPER_PATH="$(printf '%b' "${WALLPAPER_PATH//%/\\x}")"
 fi
 
 if ! $USER_WIDE; then

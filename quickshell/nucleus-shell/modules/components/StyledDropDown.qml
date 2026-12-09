@@ -101,11 +101,12 @@ Item {
         enabled: root.enabled
         textRole: root.textRole
 
+        // Keep the public currentIndex in sync. NOTE: selectedIndexChanged is deliberately NOT emitted
+        // from here: this also fires for programmatic changes (model reloads, config bindings), and
+        // handlers (which write config / run matugen) must only run for an actual user choice.
         onCurrentIndexChanged: {
-            if (currentIndex >= 0) {
+            if (currentIndex >= 0)
                 root.currentIndex = currentIndex
-                root.selectedIndexChanged(currentIndex)
-            }
         }
 
         popup: Popup {
@@ -155,7 +156,8 @@ Item {
                     }
 
                     contentItem: StyledText {
-                        text: modelData
+                        // ListModel + textRole -> read the role; plain arrays -> modelData
+                        text: root.textRole !== "" ? String(model[root.textRole] ?? "") : String(modelData ?? "")
                         color: index === root.currentIndex ? Appearance.m3colors.m3primary : Appearance.m3colors.m3onSurface
                         font.pixelSize: Metrics.fontSize(16)
                         verticalAlignment: Text.AlignVCenter
@@ -168,6 +170,7 @@ Item {
                         hoverEnabled: true
                         onClicked: {
                             dropdown.currentIndex = index
+                            root.selectedIndexChanged(index) // user picked this entry
                             dropdown.popup.close()
                         }
                     }

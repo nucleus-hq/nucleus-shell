@@ -2,25 +2,24 @@ import QtQuick
 import Quickshell
 import qs.config
 
+// Loads Main.qml of every installed plugin that is enabled in the config.
+// A plugin's Main.qml can be any Quickshell object (Scope, PanelWindow, ...).
 Item {
     Repeater {
-        model: PluginLoader.plugins
+        model: PluginManager.model
 
         delegate: Item {
-            width: 0
-            height: 0
+            id: slot
+
+            required property string pid
+            required property bool hasMain
+            required property string mainUrl
+
+            readonly property bool wanted: Config.initialized && slot.hasMain && PluginManager.isEnabled(slot.pid)
 
             LazyLoader {
-                id: pluginLoader
-                active: Config.initialized
-                        && Config.runtime
-                        && Config.runtime.plugins
-                        && Config.runtime.plugins[modelData]
-                        && Config.runtime.plugins[modelData].enabled === true // Long ass binding to guard object existence
-                source: Qt.resolvedUrl(
-                    Directories.shellConfig + "/plugins/" + modelData + "/Main.qml"
-                )
-                loading: true   // optional, keeps plugin loaded
+                active: slot.wanted
+                source: slot.mainUrl
             }
         }
     }

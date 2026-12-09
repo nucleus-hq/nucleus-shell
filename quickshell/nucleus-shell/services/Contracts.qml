@@ -1,40 +1,29 @@
 pragma Singleton
 import QtQuick
-import Quickshell.Io
-import qs.config
 
+/*
+    Registry of replaceable shell modules. See ContractSlot.qml for the API of each slot.
+    Add a new module by adding a slot here and a LazyLoader for it in shell.qml.
+*/
 QtObject {
     id: root
 
-    function _slot(defaultPath) {
-        const resolved = Qt.resolvedUrl(defaultPath)
-        return Qt.createQmlObject(`
-            import QtQuick
-            QtObject {
-                property url  source:     "` + resolved + `"
-                property bool overridden: false
-                property bool disabled:   false
+    readonly property ContractSlot powerMenu:     ContractSlot { defaultSource: Qt.resolvedUrl("../modules/interface/powermenu/Powermenu.qml") }
+    readonly property ContractSlot bar:           ContractSlot { defaultSource: Qt.resolvedUrl("../modules/interface/bar/Bar.qml") }
+    readonly property ContractSlot launcher:      ContractSlot { defaultSource: Qt.resolvedUrl("../modules/interface/launcher/Launcher.qml") }
+    readonly property ContractSlot lockScreen:    ContractSlot { defaultSource: Qt.resolvedUrl("../modules/interface/lockscreen/LockScreen.qml") }
+    readonly property ContractSlot background:    ContractSlot { defaultSource: Qt.resolvedUrl("../modules/interface/background/Background.qml") }
+    readonly property ContractSlot notifications: ContractSlot { defaultSource: Qt.resolvedUrl("../modules/interface/notifications/Notifications.qml") }
+    readonly property ContractSlot overlays:      ContractSlot { defaultSource: Qt.resolvedUrl("../modules/interface/overlays/Overlays.qml") }
+    readonly property ContractSlot sidebarRight:  ContractSlot { defaultSource: Qt.resolvedUrl("../modules/interface/sidebarRight/SidebarRight.qml") }
+    readonly property ContractSlot sidebarLeft:   ContractSlot { defaultSource: Qt.resolvedUrl("../modules/interface/sidebarLeft/SidebarLeft.qml") }
+    readonly property ContractSlot dock:          ContractSlot { defaultSource: Qt.resolvedUrl("../modules/interface/dock/Dock.qml") }
 
-                function override(newSource) {
-                    source     = newSource
-                    overridden = true
-                }
-                function disable() {
-                    disabled = true
-                }
-                property bool active: !disabled
-            }
-        `, root, "slot_" + defaultPath)
+    // Put every module back to its built-in implementation.
+    function resetAll() {
+        const slots = [powerMenu, bar, launcher, lockScreen, background, notifications,
+                       overlays, sidebarRight, sidebarLeft, dock];
+        for (let i = 0; i < slots.length; ++i)
+            slots[i].reset();
     }
-
-    readonly property var powerMenu:     _slot("../modules/interface/powermenu/Powermenu.qml")
-    readonly property var bar:           _slot("../modules/interface/bar/Bar.qml")
-    readonly property var launcher:      _slot("../modules/interface/launcher/Launcher.qml")
-    readonly property var lockScreen:    _slot("../modules/interface/lockscreen/LockScreen.qml")
-    readonly property var background:    _slot("../modules/interface/background/Background.qml")
-    readonly property var notifications: _slot("../modules/interface/notifications/Notifications.qml")
-    readonly property var overlays:      _slot("../modules/interface/overlays/Overlays.qml")
-    readonly property var sidebarRight:  _slot("../modules/interface/sidebarRight/SidebarRight.qml")
-    readonly property var sidebarLeft:   _slot("../modules/interface/sidebarLeft/SidebarLeft.qml")
-    readonly property var dock:          _slot("../modules/interface/dock/Dock.qml")
 }

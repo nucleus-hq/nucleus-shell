@@ -37,6 +37,11 @@ Singleton {
         }
     }
 
+    function toggleMuted(node: PwNode): void {
+        if (node?.ready && node?.audio)
+            node.audio.muted = !node.audio.muted;
+    }
+
     function setDefaultSink(sink: PwNode): void {
         Pipewire.preferredDefaultAudioSink = sink;
     }

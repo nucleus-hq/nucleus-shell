@@ -1,55 +1,47 @@
+pragma Singleton
 import QtQuick
 import Quickshell
-import Quickshell.Io
-pragma Singleton
 
 /*
+    List of connected monitors: [{ name, width, height, x, y }]
 
-    Why use this service? Good question.
-    :- Cause xrandr works with all compositors to fetch monitor data. 
-
+    Despite the (historic) name this no longer shells out to xrandr. It reads Quickshell.screens,
+    which works on any Wayland compositor, needs no XWayland, includes the primary monitor
+    and - most importantly - uses the exact same names the bar and wallpaper windows are keyed on.
 */
-
-Item {
+Singleton {
     id: root
 
-    // Array of monitor objects: { name, width, height, x, y, physWidth, physHeight }
-    property var monitors: []
+    property var monitors: root._build()
 
-    // Refresh monitors every 5 seconds
-    Timer {
-        interval: 5000
-        running: true
-        repeat: true
-        onTriggered: xrandrProc.running = true
+    function _build() {
+        const out = [];
+        const screens = Quickshell.screens;
+        for (let i = 0; i < screens.length; ++i) {
+            const s = screens[i];
+            out.push({
+                name: s.name,
+                width: s.width,
+                height: s.height,
+                x: s.x,
+                y: s.y
+            });
+        }
+        return out;
     }
 
-    Process {
-        id: xrandrProc
-        command: ["bash", "-c", "xrandr --query | grep ' connected '"]
-        running: true
-
-        stdout: StdioCollector {
-            onStreamFinished: { // I don't even know wtf is this I can't explain shit
-                const lines = text.trim().split("\n")
-                root.monitors = lines.map(line => {
-                    const m = line.match(/^(\S+)\sconnected\s(\d+)x(\d+)\+(\d+)\+(\d+).*?(\d+)mm\sx\s(\d+)mm$/)
-                    if (!m) return null
-                    return {
-                        name: m[1],
-                        width: parseInt(m[2]),
-                        height: parseInt(m[3]),
-                        x: parseInt(m[4]),
-                        y: parseInt(m[5]),
-                        physWidth: parseInt(m[6]),
-                        physHeight: parseInt(m[7])
-                    }
-                }).filter(m => m)
-            }
-        }
+    function names() {
+        return root.monitors.map(m => m.name);
     }
 
     function getMonitor(name) {
-        return monitors.find(m => m.name === name) || null
+        return root.monitors.find(m => m.name === name) || null;
+    }
+
+    Connections {
+        target: Quickshell
+        function onScreensChanged() {
+            root.monitors = root._build();
+        }
     }
 }

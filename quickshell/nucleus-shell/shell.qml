@@ -22,11 +22,19 @@ import qs.modules.interface.dock
 ShellRoot {
     id: shellroot
 
+    // Singletons are created lazily. These two must be alive from startup:
+    //  - the slideshow (its timer is what rotates the wallpaper)
+    //  - the plugin manager (scans/loads installed plugins)
+    Component.onCompleted: {
+        WallpaperSlideshow.scanFolder(false)
+        PluginManager.refresh()
+    }
+
     // Modules
     LazyLoader {
         id: barLoader
         source: Contracts.bar.source
-        active: Contracts.bar.active && Config.runtime.bar.enabled
+        active: Contracts.bar.active && ConfigResolver.anyBarEnabled
     }
     LazyLoader {
         id: backgroundLoader
@@ -71,7 +79,7 @@ ShellRoot {
     LazyLoader {
         id: dockLoader
         source: Contracts.dock.source
-        active: Contracts.dock.active && (Config.dock?.enabled ?? true)
+        active: Contracts.dock.active && Config.runtime.dock.enabled
     }
 
     // Services

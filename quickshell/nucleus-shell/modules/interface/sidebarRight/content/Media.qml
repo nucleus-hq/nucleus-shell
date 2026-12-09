@@ -51,7 +51,7 @@ StyledRect {
                 spacing: Metrics.spacing(2)
 
                 Text {
-                    text: Mpris.albumTitle
+                    text: Mpris.title
                     elide: Text.ElideRight
                     Layout.maximumWidth: 190
                     font.family: Metrics.fontFamily("title")
@@ -61,7 +61,7 @@ StyledRect {
                 }
 
                 Text {
-                    text: Mpris.albumArtist
+                    text: Mpris.artist
                     elide: Text.ElideRight
                     Layout.maximumWidth: 160
                     font.family: Metrics.fontFamily("main")
@@ -149,7 +149,7 @@ StyledRect {
                     spacing: Metrics.spacing(12)
 
                     Text {
-                        text: Mpris.formatTime(Mpris.positionSec)
+                        text: Mpris.formatTime(Mpris.position)
                         font.pixelSize: Metrics.fontSize("smallest")
                         color: Appearance.colors.colSubtext
                     }
@@ -165,7 +165,7 @@ StyledRect {
                         }
 
                         Rectangle {
-                            width: parent.width * (Mpris.lengthSec > 0 ? Mpris.positionSec / Mpris.lengthSec : 0)
+                            width: parent.width * (Mpris.length > 0 ? Mpris.position / Mpris.length : 0)
                             radius: Metrics.radius("full")
                             color: Appearance.colors.colPrimary
 
@@ -180,7 +180,7 @@ StyledRect {
                     }
 
                     Text {
-                        text: Mpris.formatTime(Mpris.lengthSec)
+                        text: Mpris.formatTime(Mpris.length)
                         font.pixelSize: Metrics.fontSize("smallest")
                         color: Appearance.colors.colSubtext
                     }

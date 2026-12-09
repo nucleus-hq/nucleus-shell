@@ -23,16 +23,7 @@ Rectangle {
     Image {
         anchors.fill: parent
         z: -1
-        property string previewImg: {
-            const displays = Config.runtime.monitors
-            const fallback = Config.runtime.appearance.background.defaultPath
-
-            if (!displays)
-                return fallback
-
-                const monitor = displays?.[displayName]
-                return monitor?.wallpaper ?? fallback
-            }
+        property string previewImg: ConfigResolver.wallpaper(root.displayName)
 
         source: previewImg + "?t=" + Date.now()
     }

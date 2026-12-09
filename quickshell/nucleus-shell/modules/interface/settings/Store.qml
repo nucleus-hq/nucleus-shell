@@ -1,102 +1,145 @@
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
-import Quickshell.Io
-import Quickshell.Widgets
 import qs.config
 import qs.modules.components
 import qs.plugins
 
 ContentMenu {
     title: "Store"
-    description: "Manage plugins and other stuff for the shell."
+    description: "Install, update and remove plugins."
+
+    // The catalog needs the network, so it is only fetched once this page is actually shown.
+    onVisibleChanged: if (visible) PluginStore.ensureLoaded()
 
     ContentCard {
-        Layout.fillWidth: true
-
-        GridLayout {
-            columns: 1
+        RowLayout {
             Layout.fillWidth: true
-            columnSpacing: Metrics.spacing(16)
-            rowSpacing: Metrics.spacing(16)
+            spacing: Metrics.spacing(12)
 
-            Repeater {
-                model: PluginParser.model
+            StyledText {
+                Layout.fillWidth: true
+                text: PluginStore.loading ? "Loading plugins..." : (PluginStore.model.count + " plugins available")
+                font.pixelSize: Metrics.fontSize(14)
+            }
 
-                delegate: StyledRect {
-                    Layout.preferredHeight: 90
+            StyledButton {
+                icon: "refresh"
+                text: "Refresh"
+                secondary: true
+                enabled: !PluginStore.loading && PluginStore.busyId === ""
+                onClicked: PluginStore.refresh()
+            }
+        }
+
+        StyledText {
+            visible: PluginStore.message !== ""
+            Layout.fillWidth: true
+            text: PluginStore.message
+            wrapMode: Text.WordWrap
+            font.pixelSize: Metrics.fontSize(13)
+            color: PluginStore.messageIsError ? Appearance.m3colors.m3error : Appearance.m3colors.m3primary
+        }
+
+        StyledText {
+            visible: PluginStore.error !== ""
+            Layout.fillWidth: true
+            text: PluginStore.error
+            wrapMode: Text.WordWrap
+            font.pixelSize: Metrics.fontSize(13)
+            color: Appearance.m3colors.m3error
+        }
+    }
+
+    Repeater {
+        model: PluginStore.model
+
+        delegate: ContentCard {
+            id: card
+
+            required property string pid
+            required property string name
+            required property string version
+            required property string author
+            required property string description
+            required property string requires
+
+            readonly property bool installed: PluginManager.installedIds.indexOf(card.pid) !== -1
+            readonly property string installedVersion: PluginManager.versions[card.pid] ?? ""
+            readonly property bool updateAvailable: card.installed && card.version !== "" && card.installedVersion !== card.version
+            readonly property bool busy: PluginStore.busyId === card.pid
+            readonly property bool anyBusy: PluginStore.busyId !== ""
+
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: Metrics.spacing(12)
+
+                ColumnLayout {
                     Layout.fillWidth: true
-                    radius: Metrics.radius("small")
-                    color: Appearance.m3colors.m3surfaceContainer
+                    spacing: Metrics.spacing(2)
 
-                    RowLayout {
-                        anchors.fill: parent
-                        anchors.margins: Metrics.margin("normal")
-                        spacing: Metrics.spacing(12)
-
-                        Column {
-                            Layout.fillWidth: true
-                            spacing: Metrics.spacing(2)
-
-                            StyledText {
-                                font.pixelSize: Metrics.fontSize("large")
-                                text: name
-                            }
-
-                            RowLayout {
-                                spacing: Metrics.spacing(6)
-
-                                StyledText {
-                                    font.pixelSize: Metrics.fontSize("small")
-                                    text: author
-                                    color: Appearance.colors.colSubtext
-                                }
-
-                                StyledText {
-                                    font.pixelSize: Metrics.fontSize("small")
-                                    text: "| Requires Nucleus " + requires_nucleus
-                                    color: Appearance.colors.colSubtext
-                                }
-                            }
-
-                            StyledText {
-                                font.pixelSize: Metrics.fontSize("normal")
-                                text: description
-                                color: Appearance.colors.colSubtext
-                            }
-                        }
-
-                        RowLayout {
-                            spacing: Metrics.spacing(8)
-
-                            StyledButton {
-                                icon: "download"
-                                text: "Install"
-                                visible: !installed
-                                secondary: true
-                                Layout.preferredWidth: 140
-                                onClicked: PluginParser.install(id)
-                            }
-
-                            StyledButton {
-                                icon: "update"
-                                text: "Update"
-                                visible: installed
-                                secondary: true
-                                Layout.preferredWidth: 140
-                                onClicked: PluginParser.update(id)
-                            }
-
-                            StyledButton {
-                                icon: "delete"
-                                text: "Remove"
-                                visible: installed
-                                secondary: true
-                                Layout.preferredWidth: 140
-                                onClicked: PluginParser.uninstall(id)
-                            }
-                        }
+                    StyledText {
+                        text: card.name + "  v" + card.version
+                        font.pixelSize: Metrics.fontSize(18)
+                        font.bold: true
+                        Layout.fillWidth: true
+                        elide: Text.ElideRight
                     }
+                    StyledText {
+                        text: card.author + (card.requires !== "" && card.requires !== "none" ? "  |  Requires Nucleus " + card.requires : "")
+                        font.pixelSize: Metrics.fontSize(12)
+                        opacity: 0.7
+                        Layout.fillWidth: true
+                        elide: Text.ElideRight
+                    }
+                    StyledText {
+                        visible: card.description !== ""
+                        text: card.description
+                        font.pixelSize: Metrics.fontSize(13)
+                        wrapMode: Text.WordWrap
+                        Layout.fillWidth: true
+                    }
+                    StyledText {
+                        visible: card.installed && !card.updateAvailable
+                        text: "Installed" + (card.installedVersion !== "" ? " (v" + card.installedVersion + ")" : "")
+                        font.pixelSize: Metrics.fontSize(12)
+                        color: Appearance.m3colors.m3primary
+                    }
+                    StyledText {
+                        visible: card.updateAvailable
+                        text: "Update available: v" + card.installedVersion + " -> v" + card.version
+                        font.pixelSize: Metrics.fontSize(12)
+                        color: Appearance.m3colors.m3tertiary
+                    }
+                }
+
+                StyledButton {
+                    visible: !card.installed
+                    icon: "download"
+                    text: card.busy ? "Installing..." : "Install"
+                    enabled: !card.anyBusy
+                    Layout.preferredWidth: 150
+                    onClicked: PluginStore.install(card.pid)
+                }
+
+                StyledButton {
+                    visible: card.updateAvailable
+                    icon: "update"
+                    text: card.busy && PluginStore.busyAction === "update" ? "Updating..." : "Update"
+                    secondary: true
+                    enabled: !card.anyBusy
+                    Layout.preferredWidth: 150
+                    onClicked: PluginStore.update(card.pid)
+                }
+
+                StyledButton {
+                    visible: card.installed
+                    icon: "delete"
+                    text: card.busy && PluginStore.busyAction === "uninstall" ? "Removing..." : "Remove"
+                    secondary: true
+                    enabled: !card.anyBusy
+                    Layout.preferredWidth: 150
+                    onClicked: PluginStore.uninstall(card.pid)
                 }
             }
         }

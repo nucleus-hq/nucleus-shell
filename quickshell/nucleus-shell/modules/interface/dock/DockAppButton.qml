@@ -154,7 +154,7 @@ Button {
         if (isSeparator) return;
         if (appToplevel.toplevelCount === 0) {
             const id = desktopEntry ? desktopEntry.id : root.appToplevel.appId;
-            Quickshell.execDetached(["sh", "-c", `gtk-launch "${id}" 2>/dev/null || ${id}`]);
+            Quickshell.execDetached(["sh", "-c", 'gtk-launch "$1" 2>/dev/null || exec "$1"', "sh", String(id)]);
             return;
         }
         lastFocused = (lastFocused + 1) % appToplevel.toplevelCount;
@@ -170,7 +170,7 @@ Button {
             if (root.isSeparator) return;
             if (mouse.button === Qt.MiddleButton) {
                 const id = root.desktopEntry ? root.desktopEntry.id : root.appToplevel.appId;
-                Quickshell.execDetached(["sh", "-c", `gtk-launch "${id}" 2>/dev/null || ${id}`]);
+                Quickshell.execDetached(["sh", "-c", 'gtk-launch "$1" 2>/dev/null || exec "$1"', "sh", String(id)]);
             } else if (mouse.button === Qt.RightButton) {
                 contextMenu.open();
             }

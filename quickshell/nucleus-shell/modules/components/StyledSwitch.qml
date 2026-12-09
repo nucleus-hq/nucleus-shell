@@ -7,7 +7,12 @@ Item {
     width: 60
     height: 34
 
+    // `checked` is owned by the caller (usually bound to a config value / service state) and is
+    // never written from in here, otherwise the first click would break that binding for good.
+    // `shown` is what we draw: it follows `checked`, and flips optimistically on click.
     property bool checked: false
+    property bool shown: checked
+    onCheckedChanged: shown = checked
     signal toggled(bool checked)
 
     // Colors
@@ -23,7 +28,7 @@ Item {
 
     // Dimensions
     property int trackRadius: (height / 2) * Config.runtime.appearance.rounding.factor
-    property int thumbSize: height - (checked ? 10 : 14)
+    property int thumbSize: height - (shown ? 10 : 14)
 
     Behavior on thumbSize {
         enabled: Config.runtime.appearance.animations.enabled
@@ -40,8 +45,8 @@ Item {
         anchors.fill: parent
         radius: trackRadius
 
-        color: root.checked ? trackOn : trackOff
-        border.width: root.checked ? 0 : 2
+        color: root.shown ? trackOn : trackOff
+        border.width: root.shown ? 0 : 2
         border.color: outline
 
         Behavior on color {
@@ -62,9 +67,9 @@ Item {
         radius: (thumbSize / 2) * Config.runtime.appearance.rounding.factor
 
         anchors.verticalCenter: parent.verticalCenter
-        x: root.checked ? parent.width - width - 6 : 6
+        x: root.shown ? parent.width - width - 6 : 6
 
-        color: root.checked ? thumbOn : thumbOff
+        color: root.shown ? thumbOn : thumbOff
 
         Behavior on x {
             enabled: Config.runtime.appearance.animations.enabled
@@ -91,8 +96,8 @@ Item {
             iconSize: parent.width * 0.7
             color: iconOn
 
-            opacity: root.checked ? 1 : 0
-            scale: root.checked ? 1 : 0.6
+            opacity: root.shown ? 1 : 0
+            scale: root.shown ? 1 : 0.6
 
             Behavior on opacity { NumberAnimation { duration: 120 } }
 
@@ -111,8 +116,8 @@ Item {
             iconSize: parent.width * 0.72
             color: iconOff
 
-            opacity: root.checked ? 0 : 1
-            scale: root.checked ? 0.6 : 1
+            opacity: root.shown ? 0 : 1
+            scale: root.shown ? 0.6 : 1
 
             Behavior on opacity { NumberAnimation { duration: 120 } }
 
@@ -131,8 +136,8 @@ Item {
         cursorShape: Qt.PointingHandCursor
 
         onClicked: {
-            root.checked = !root.checked
-            root.toggled(root.checked)
+            root.shown = !root.shown
+            root.toggled(root.shown)
         }
     }
 }

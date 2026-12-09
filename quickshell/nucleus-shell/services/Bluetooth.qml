@@ -21,4 +21,9 @@ Singleton {
             : "bluetooth"
     }
 
+    // Unpair a device (used by the delete button on a device card)
+    function removeDevice(device: BluetoothDevice): void {
+        if (device)
+            device.forget();
+    }
 }

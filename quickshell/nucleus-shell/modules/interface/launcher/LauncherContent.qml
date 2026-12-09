@@ -171,7 +171,7 @@ Item {
         if (app.isWeb)
             Quickshell.execDetached(["xdg-open", app.exec])
         else
-            Quickshell.execDetached(["bash", "-c", app.exec + " &"])
+            Apps.launchExec(app.exec)
 
         closeLauncher()
     }

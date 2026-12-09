@@ -4,8 +4,7 @@ import QtQuick
 import QtCore
 import Quickshell
 import Quickshell.Io
-import qs.plugins
-import qs.services
+import "../modules/functions/ConfigUtils.js" as ConfigUtils
 
 Singleton {
     id: root
@@ -15,115 +14,62 @@ Singleton {
     property int readWriteDelay: 50
     property bool blockWrites: false
 
+    // Top level keys that hold plain JS data (not typed JsonObjects). Qt only emits change
+    // signals for these when the whole value is reassigned, so updateKey() copies + reassigns them.
+    readonly property var dynamicRoots: ["plugins", "monitors", "dockPinnedApps"]
+
+    // Set whenever we write the file ourselves, so the file watcher doesn't reload our own write
+    // over a change that landed in between (which silently dropped updates).
+    property double _ignoreReloadUntil: 0
+
+    /*
+        Update a config value.
+          nestedKey: "bar.position" or ["monitors", "DP-1", "wallpaper"] (array form is needed when a
+                     key may itself contain a dot).
+          value:     new value. `undefined` removes the key (only meaningful for plugins / monitors).
+    */
     function updateKey(nestedKey, value) {
-        let keys = nestedKey.split(".");
-        let obj = root.runtime;
-        if (!obj) {
-            console.warn("Config.updateKey: adapter not available for key", nestedKey);
+        const keys = ConfigUtils.splitPath(nestedKey);
+        const adapter = root.runtime;
+
+        if (keys.length === 0 || !adapter) {
+            console.warn("Config.updateKey: invalid key or adapter not available:", nestedKey);
             return;
         }
 
-        for (let i = 0; i < keys.length - 1; ++i) {
-            let k = keys[i];
-            if (obj[k] === undefined || obj[k] === null || typeof obj[k] !== "object") {
-                obj[k] = {};  // Use Plain JS for serialization
+        const top = keys[0];
+
+        if (root.dynamicRoots.indexOf(top) !== -1) {
+            if (keys.length === 1) {
+                const whole = ConfigUtils.clone(value);
+                adapter[top] = whole !== undefined ? whole : (top === "dockPinnedApps" ? [] : ({}));
+            } else {
+                const next = ConfigUtils.clone(adapter[top]);
+                const copy = (next !== undefined && next !== null && typeof next === "object") ? next : ({});
+                const rest = keys.slice(1);
+                const incoming = ConfigUtils.clone(value);
+                ConfigUtils.setPath(copy, rest, ConfigUtils.coerceLike(ConfigUtils.getPath(copy, rest), incoming));
+                adapter[top] = copy;
             }
-            obj = obj[k];
-            if (!obj) {
-                console.warn("Config.updateKey: failed to resolve", k);
+        } else {
+            let obj = adapter;
+            for (let i = 0; i < keys.length - 1; ++i) {
+                obj = obj[keys[i]];
+                if (obj === undefined || obj === null || typeof obj !== "object") {
+                    console.warn("Config.updateKey: unknown config path:", keys.join("."));
+                    return;
+                }
+            }
+            const last = keys[keys.length - 1];
+            try {
+                obj[last] = ConfigUtils.coerceLike(obj[last], value);
+            } catch (e) {
+                console.warn("Config.updateKey: failed to set", keys.join("."), e);
                 return;
             }
         }
 
-        let convertedValue = value;
-        if (typeof value === "string") {
-            let trimmed = value.trim();
-            if (trimmed === "true" || trimmed === "false" || (!isNaN(Number(trimmed)) && trimmed !== "")) {
-                try {
-                    convertedValue = JSON.parse(trimmed);
-                } catch (e) {
-                    convertedValue = value;
-                }
-            }
-        }
-
-        obj[keys[keys.length - 1]] = convertedValue;
         configFileView.adapterUpdated();
-    }
-
-    function loadPluginConfigs(plugins) {
-        console.log("Loading plugins:", plugins);
-
-        if (!root.runtime)
-            return;
-        if (!root.runtime.plugins)
-            root.runtime.plugins = {};
-
-        function mergeDefaults(target, defaults) {
-            let changed = false;
-
-            for (let key in defaults) {
-                const defVal = defaults[key];
-                const tgtVal = target[key];
-
-                if (tgtVal === undefined) {
-                    target[key] = defVal;
-                    changed = true;
-                } else if (typeof tgtVal === "object" && typeof defVal === "object" && tgtVal !== null && defVal !== null) {
-                    if (mergeDefaults(tgtVal, defVal))
-                        changed = true;
-                }
-            }
-
-            return changed;
-        }
-
-        let anyChange = false;
-
-        for (let i = 0; i < plugins.length; i++) {
-            const name = plugins[i];
-            const path = Directories.shellConfig + "/plugins/" + name + "/PluginConfigData.qml";
-
-            const component = Qt.createComponent(path);
-            if (component.status === Component.Error) {
-                console.warn("Plugin failed:", path, component.errorString());
-                continue;
-            }
-
-            if (component.status !== Component.Ready)
-                continue;
-            const pluginObj = component.createObject(root);
-            if (!pluginObj) {
-                console.warn("Failed to create plugin object:", name);
-                component.destroy();
-                continue;
-            }
-
-            if (!pluginObj.defaults)
-                pluginObj.defaults = {
-                    enabled: false
-                };
-
-            if (!root.runtime.plugins[name]) {
-                root.runtime.plugins[name] = {};
-                anyChange = true;
-            }
-
-            if (mergeDefaults(root.runtime.plugins[name], pluginObj.defaults))
-                anyChange = true;
-
-            console.log("Plugin config injected:", name);
-
-            pluginObj.destroy();
-            component.destroy();
-        }
-
-        if (anyChange) {
-            console.log("Plugin defaults merged, writing config");
-            configFileView.adapterUpdated();
-        } else {
-            console.log("Plugin configs already up to date");
-        }
     }
 
     Timer {
@@ -136,17 +82,19 @@ Singleton {
         id: fileWriteTimer
         interval: root.readWriteDelay
         repeat: false
-        onTriggered: configFileView.writeAdapter()
+        onTriggered: {
+            root._ignoreReloadUntil = Date.now() + 400;
+            configFileView.writeAdapter();
+        }
     }
 
-    Timer { // Used to output all log/debug to the terminal
-        interval: 1200
-        running: true
-        repeat: false
-        onTriggered: {
-            console.log("Injecting plugin configs");
-            root.loadPluginConfigs(PluginLoader.plugins);
-            console.log("Detected Compositor:", Compositor.detectedCompositor);
+    // First run: the config dir may not exist yet, so create it before writing the defaults.
+    Process {
+        id: ensureConfigDir
+        command: ["mkdir", "-p", Directories.shellConfig + "/config"]
+        onExited: {
+            root._ignoreReloadUntil = Date.now() + 400;
+            configFileView.writeAdapter();
         }
     }
 
@@ -155,25 +103,39 @@ Singleton {
         path: root.filePath
         watchChanges: true
         blockWrites: root.blockWrites
-        onFileChanged: fileReloadTimer.restart()
+        onFileChanged: {
+            if (Date.now() < root._ignoreReloadUntil)
+                return;
+            fileReloadTimer.restart();
+        }
         onAdapterUpdated: fileWriteTimer.restart()
         onLoaded: {
             root.initialized = true;
         }
         onLoadFailed: error => {
-            if (error == FileViewError.FileNotFound)
-                writeAdapter();
+            if (error == FileViewError.FileNotFound) {
+                // Defaults are already in the adapter, so the shell can start right away.
+                root.initialized = true;
+                ensureConfigDir.running = true;
+            } else {
+                console.warn("Config: failed to read", root.filePath, error);
+            }
         }
 
         JsonAdapter {
             id: configOptionsJsonAdapter
 
-            property var plugins: ({}) // dynamic plugins config variable
-            property var monitors: ({}) // per-monitor configuration for bars and wallpapers
+            property var plugins: ({}) // plugin id -> { enabled, ...plugin settings }
+            property var monitors: ({}) // monitor name -> { wallpaper?, bar? }  (bar only used when experimental.perMonitorBar is on)
             property var dockPinnedApps: [] // persisted list of pinned app IDs for the dock
 
             property JsonObject hacks: JsonObject {
                 property bool luafied_hyprland: false
+            }
+
+            // Features that are still being worked on. Off by default.
+            property JsonObject experimental: JsonObject {
+                property bool perMonitorBar: false // allow a different bar config per monitor
             }
 
             property JsonObject appearance: JsonObject {
@@ -211,6 +173,7 @@ Singleton {
                 property JsonObject background: JsonObject {
                     property bool enabled: true
                     property url defaultPath: Directories.defaultsPath + "/default.jpg"
+                    property string path: "" // global wallpaper (file:// url). Empty -> defaultPath. A per-monitor wallpaper wins over this.
                     property JsonObject parallax: JsonObject {
                         property bool enabled: true
                         property bool enableSidebarLeft: true

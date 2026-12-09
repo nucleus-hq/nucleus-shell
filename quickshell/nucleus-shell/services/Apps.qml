@@ -28,10 +28,10 @@ Singleton {
             .trim()
     }
 
-    function launch(entry: DesktopEntry): void {
-        let exec = entry.execString
-
-        if (!exec) return
+    // Run a desktop entry Exec= string (field codes removed). Detached, no trailing "&" needed.
+    function launchExec(exec: string): void {
+        if (!exec)
+            return
 
         // Case 1: already a shell command
         if (exec.startsWith("sh -c")) {
@@ -39,10 +39,13 @@ Singleton {
             return
         }
 
-        // Clean field codes
-        exec = cleanExec(exec)
+        // Case 2: normal command (strip %u/%F/... field codes)
+        const cleaned = cleanExec(exec)
+        if (cleaned !== "")
+            Quickshell.execDetached(["sh", "-lc", cleaned])
+    }
 
-        // Case 2: normal command
-        Quickshell.execDetached(["sh", "-lc", exec])
+    function launch(entry: DesktopEntry): void {
+        launchExec(entry.execString)
     }
 }

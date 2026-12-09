@@ -30,6 +30,18 @@ Singleton {
     property string currentPlayerName: activePlayer ? (activePlayer.identity || activePlayer.desktopEntry || "Unknown") : ""
     property bool manualSelection: false
 
+    // 125 -> "2:05", 3725 -> "1:02:05"; anything invalid -> "0:00"
+    function formatTime(seconds) {
+        const total = Math.max(0, Math.floor(Number(seconds)));
+        if (!isFinite(total))
+            return "0:00";
+        const h = Math.floor(total / 3600);
+        const m = Math.floor((total % 3600) / 60);
+        const sec = total % 60;
+        const pad = n => (n < 10 ? "0" : "") + n;
+        return h > 0 ? h + ":" + pad(m) + ":" + pad(sec) : m + ":" + pad(sec);
+    }
+
     function setPosition(pos) {
         if (activePlayer)
             activePlayer.position = pos;
@@ -83,6 +95,7 @@ Singleton {
         } else {
             instance.activePlayer = null;
         }
+        root.position = instance.activePlayer ? instance.activePlayer.position : 0;
     }
 
     function playPause() {

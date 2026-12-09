@@ -8,6 +8,7 @@ import QtQuick.Effects
 import Quickshell.Wayland
 import qs.config
 import qs.modules.components
+import qs.services
 
 Scope {
     id: root
@@ -195,7 +196,7 @@ Scope {
                 Image {
                     id: bg
                     anchors.fill: parent
-                    source: Config.runtime.appearance.background.path
+                    source: ConfigResolver.wallpaper(win.screen ? win.screen.name : ConfigResolver.fallbackMonitor())
                     fillMode: Image.PreserveAspectCrop
                     opacity: 0
                     scale: 1

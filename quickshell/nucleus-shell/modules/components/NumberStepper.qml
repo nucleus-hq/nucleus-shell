@@ -38,8 +38,9 @@ RowLayout {
 
         var nv = Math.max(minimum, Math.min(maximum, v))
         nv = Number(nv.toFixed(2))
+        // Don't assign root.value here: that would replace its binding to the config, and the
+        // stepper would stop following the config (e.g. when the monitor being edited changes).
         Config.updateKey(prefField, nv)
-        root.value = nv
     }
 
     spacing: Metrics.spacing(16)
@@ -90,7 +91,7 @@ RowLayout {
 
                 StyledText {
                     anchors.centerIn: parent
-                    text: root.value.toFixed(2)
+                    text: (root.step % 1 === 0) ? Math.round(root.value).toString() : root.value.toFixed(2)
                     font.pixelSize: Metrics.fontSize(14)
                 }
             }

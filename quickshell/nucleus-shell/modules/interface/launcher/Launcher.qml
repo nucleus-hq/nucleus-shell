@@ -87,8 +87,8 @@ PanelWindow {
         if (!action) return false
         if (action.type === "calc") {
             // Copy result to clipboard
-            Quickshell.execDetached(["sh", "-c",
-                "echo -n '" + action.result + "' | wl-copy"])
+            // argument, not a shell string: the result is derived from what the user typed
+            Quickshell.execDetached(["wl-copy", "--", String(action.result)])
             Globals.visiblility.launcher = false
             return true
         }

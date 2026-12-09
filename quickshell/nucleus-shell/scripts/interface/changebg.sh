@@ -1,33 +1,47 @@
-#!/bin/bash
+#!/usr/bin/env bash
+# Pick a wallpaper for a monitor.
+#
+#   changebg.sh <monitor> [<monitor> ...]
+#
+# With one monitor it goes straight to the file chooser; with several it asks which one first.
+# Prints "<monitor>|<absolute file path>", or "null" if the user cancelled / nothing could be done.
 
 START_DIR="$HOME/Pictures/Wallpapers"
+[ -d "$START_DIR" ] || START_DIR="$HOME"
 
-# Get monitor list (Wayland/Hyprland/Qtile etc. usually expose via xrandr or hyprctl)
-MONITORS=$(xrandr --query | grep " connected" | cut -d" " -f1)
+if ! command -v zenity >/dev/null 2>&1; then
+    notify-send "Nucleus Shell" "zenity is required to pick a wallpaper" 2>/dev/null
+    echo "null"
+    exit 0
+fi
 
-# Convert monitors into Zenity list arguments
-LIST_ARGS=()
-for m in $MONITORS; do
-    LIST_ARGS+=("$m")
-done
+MONITORS=("$@")
+if [ "${#MONITORS[@]}" -eq 0 ]; then
+    echo "null"
+    exit 0
+fi
 
-DISPLAY=$(zenity --list \
-    --title="Select Display" \
-    --column="Monitor" \
-    "${LIST_ARGS[@]}" \
-    --height=300 \
-    --width=300 2>/dev/null)
+# NOTE: never call this variable DISPLAY, that is the X11 env var zenity itself needs.
+if [ "${#MONITORS[@]}" -eq 1 ]; then
+    TARGET="${MONITORS[0]}"
+else
+    TARGET=$(zenity --list \
+        --title="Select Display" \
+        --column="Monitor" \
+        "${MONITORS[@]}" \
+        --height=300 \
+        --width=300 2>/dev/null)
+fi
 
-# User cancelled
-[ -z "$DISPLAY" ] && echo "null" && exit
+[ -z "$TARGET" ] && echo "null" && exit 0
 
 FILE=$(zenity --file-selection \
-    --title="Select Wallpaper for $DISPLAY" \
+    --title="Select Wallpaper for $TARGET" \
     --filename="$START_DIR/" \
-    --file-filter="Images/Videos | *.png *.jpg *.jpeg *.webp *.bmp *.svg *.mp4 *.mkv *.webm *.mov *.avi *.m4v" \
+    --file-filter="Images | *.png *.jpg *.jpeg *.webp *.bmp *.svg *.gif" \
     2>/dev/null)
 
-[ -z "$FILE" ] && echo "null" && exit
+[ -z "$FILE" ] && echo "null" && exit 0
 
-# Output format: monitor|wallpaper
-echo "$DISPLAY|file://$FILE"
+# Output format: monitor|path   (the shell turns the path into a proper file:// url)
+echo "$TARGET|$FILE"
