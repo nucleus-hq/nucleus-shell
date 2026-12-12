@@ -2,6 +2,7 @@
 # Plugin helper used by the shell's Plugins / Store pages.
 #
 #   plugins.sh list                 installed plugins (no network, no jq needed)
+#   plugins.sh defaults  <id>       print the plugin's PluginConfigData.qml (empty if it has none)
 #   plugins.sh catalog              plugins available in the plugin repo (needs git + jq)
 #   plugins.sh install   <id>
 #   plugins.sh update    <id>
@@ -124,6 +125,13 @@ cmd_catalog() {
   done
 }
 
+cmd_defaults() {
+  require_id "${1:-}"
+  local f="$INSTALL_DIR/$1/PluginConfigData.qml"
+  [[ -f "$f" ]] && cat "$f"
+  return 0
+}
+
 cmd_install() {
   require_id "${1:-}"
   local id="$1" dst="$INSTALL_DIR/$1" src
@@ -160,12 +168,13 @@ cmd_uninstall() {
 
 case "${1:-}" in
   list)      cmd_list ;;
+  defaults)  cmd_defaults "${2:-}" ;;
   catalog)   cmd_catalog ;;
   install)   cmd_install "${2:-}" ;;
   update)    cmd_update "${2:-}" ;;
   uninstall) cmd_uninstall "${2:-}" ;;
   *)
-    echo "Usage: plugins.sh {list|catalog|install <id>|update <id>|uninstall <id>}"
+    echo "Usage: plugins.sh {list|defaults <id>|catalog|install <id>|update <id>|uninstall <id>}"
     exit 2
     ;;
 esac

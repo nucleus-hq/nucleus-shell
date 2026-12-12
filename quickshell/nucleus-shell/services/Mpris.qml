@@ -139,7 +139,8 @@ Singleton {
     // not on every tick — avoids constant polling when nothing is playing
     Timer {
         interval: 5000
-        running: true
+        // nothing to re-evaluate unless there are at least two players to choose between
+        running: root._players.length > 1
         repeat: true
         onTriggered: updateActivePlayer()
     }

@@ -19,11 +19,18 @@ PanelWindow {
     property var sidebarScreen: Quickshell.screens[0]
     screen: sidebarScreen
 
+    // The sidebar's pages are only built once it has been opened for the first time, and only for the
+    // layout (floating / merged) that is actually in use. Before, every page existed twice from startup.
+    property bool everOpened: false
+
     Connections {
         target: Globals.visiblility
         function onSidebarRightChanged() {
-            if (Globals.visiblility.sidebarRight && Compositor.require("hyprland") && Hyprland.focusedMonitor) {
-                const s = Quickshell.screens.find(s => s.name === Hyprland.focusedMonitor.name)
+            if (Globals.visiblility.sidebarRight)
+                sidebarRight.everOpened = true
+            if (Globals.visiblility.sidebarRight && Compositor.focusedMonitorName !== "") {
+                // open on the monitor that has focus (Hyprland and niri)
+                const s = Quickshell.screens.find(s => s.name === Compositor.focusedMonitorName)
                 if (s) sidebarRight.sidebarScreen = s
             }
         }
@@ -158,7 +165,12 @@ PanelWindow {
                 }
             }
 
-            SidebarRightContent { anchors.leftMargin: Metrics.margin("normal") }
+            Loader {
+                anchors.fill: parent
+                active: sidebarRight.everOpened && sidebarRight.floatingLayout
+                asynchronous: true
+                sourceComponent: SidebarRightContent { anchors.leftMargin: Metrics.margin("normal") }
+            }
         }
     }
 
@@ -202,7 +214,12 @@ PanelWindow {
                 }
             }
 
-            SidebarRightContent {}
+            Loader {
+                    anchors.fill: parent
+                    active: sidebarRight.everOpened && !sidebarRight.floatingLayout
+                    asynchronous: true
+                    sourceComponent: SidebarRightContent {}
+                }
         }
     }
 

@@ -10,7 +10,9 @@ ContentMenu {
     description: "Install, update and remove plugins."
 
     // The catalog needs the network, so it is only fetched once this page is actually shown.
+    // (pages are created lazily, already visible, so check once on creation too)
     onVisibleChanged: if (visible) PluginStore.ensureLoaded()
+    Component.onCompleted: if (visible) PluginStore.ensureLoaded()
 
     ContentCard {
         RowLayout {

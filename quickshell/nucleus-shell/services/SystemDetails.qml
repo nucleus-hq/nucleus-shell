@@ -29,8 +29,8 @@ Singleton {
     property string cpuTemp: "—"
     property string keyboardLayout: "none"
     property real cpuTempPercent: 0
-    property int prevIdle: -1
-    property int prevTotal: -1
+    property real prevIdle: -1
+    property real prevTotal: -1
 
 
     readonly property var osIcons: ({
@@ -89,12 +89,36 @@ Singleton {
     // Tick counter to stagger expensive processes at different intervals
     property int _tick: 0
 
+    // Live stats (cpu / ram / temp / uptime / ...) are only polled while something needs them
+    // (the bar's system usage module, the system overview / right sidebar while open).
+    // Use `Demand { target: SystemDetails; active: <visible> }` to request them.
+    property int _refs: 0
+
+    function acquire() {
+        root._refs++
+    }
+
+    function release() {
+        root._refs = Math.max(0, root._refs - 1)
+    }
+
     Timer {
+        id: pollTimer
         interval: 2000
-        running: true
+        running: root._refs > 0
         repeat: true
+        triggeredOnStart: true
+
+        onRunningChanged: {
+            if (running) {
+                // start from a clean slate: the first sample after a pause isn't a 2s average
+                root.prevTotal = -1
+                root._tick = 0
+            }
+        }
 
         onTriggered: {
+            const tick = root._tick
             root._tick++
 
             cpuStat.reload()
@@ -177,17 +201,17 @@ Singleton {
             root.uptime = upString
 
 
-            // Every 2s: CPU temperature
-            cpuTempProc.running = true
+            // Every 2s: CPU temperature (plain file read, no process)
+            root.readCpuTemp()
 
             // Every 10s: swap, process count
-            if (root._tick % 5 === 0) {
+            if (tick % 5 === 0) {
                 swapProc.running = true
                 procCountProc.running = true
             }
 
             // Every 30s: disk, IP, logged users (these rarely change)
-            if (root._tick % 15 === 0) {
+            if (tick % 15 === 0) {
                 diskProc.running = true
                 ipProc.running = true
                 loggedUsersProc.running = true
@@ -198,28 +222,45 @@ Singleton {
 
     /* CPU Temperature */
 
+    // The hwmon file is looked up once; after that it is just a tiny file read every tick.
+    property string _tempPath: ""
+
+    FileView {
+        id: tempFile
+        path: root._tempPath
+        blockLoading: true
+    }
+
     Process {
-        id: cpuTempProc
+        id: tempPathProc
         command: [
-            "sh","-c",
-            "for f in /sys/class/hwmon/hwmon*/temp*_input; do cat $f && exit; done"
+            "sh", "-c",
+            "for f in /sys/class/hwmon/hwmon*/temp*_input; do [ -r \"$f\" ] && echo \"$f\" && break; done"
         ]
 
         stdout: StdioCollector {
-            onStreamFinished: {
-                const raw = parseInt(text.trim())
-                if (isNaN(raw)) return
-
-                const c = raw / 1000
-                root.cpuTemp = `${Math.round(c)}°C`
-
-                const min = 30
-                const max = 95
-
-                root.cpuTempPercent =
-                    Math.max(0, Math.min(1,(c-min)/(max-min)))
-            }
+            onStreamFinished: root._tempPath = text.trim()
         }
+    }
+
+    function readCpuTemp() {
+        if (root._tempPath === "") {
+            if (!tempPathProc.running)
+                tempPathProc.running = true
+            return
+        }
+
+        tempFile.reload()
+        const raw = parseInt(tempFile.text().trim())
+        if (isNaN(raw)) return
+
+        const c = raw / 1000
+        root.cpuTemp = `${Math.round(c)}°C`
+
+        const min = 30
+        const max = 95
+
+        root.cpuTempPercent = Math.max(0, Math.min(1, (c - min) / (max - min)))
     }
 
 

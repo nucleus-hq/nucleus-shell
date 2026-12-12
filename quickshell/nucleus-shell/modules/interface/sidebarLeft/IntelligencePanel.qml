@@ -15,6 +15,12 @@ import qs.services
 Item {
     id: root
 
+    // chat list is only refreshed while this page is on screen
+    Demand {
+        target: Zenith
+        active: Globals.visiblility.sidebarLeft && root.SwipeView.isCurrentItem
+    }
+
     property bool initialChatSelected: false
     property string activeSystemPrompt: ""
     property string activePromptLabel: ""

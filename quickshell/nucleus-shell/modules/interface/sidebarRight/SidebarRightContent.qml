@@ -15,6 +15,13 @@ import "content/"
 Item {
     id: root
     anchors.fill: parent
+
+    // uptime is refreshed only while the sidebar is open
+    Demand {
+        target: SystemDetails
+        active: Globals.visiblility.sidebarRight
+    }
+
     anchors.rightMargin: Metrics.margin("normal")
     anchors.topMargin: Metrics.margin("large")
     anchors.bottomMargin: Metrics.margin("large")

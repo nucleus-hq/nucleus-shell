@@ -11,6 +11,12 @@ import qs.modules.components
 Item {
     id: root
 
+    // live stats are only polled while this page is on screen
+    Demand {
+        target: SystemDetails
+        active: Globals.visiblility.sidebarLeft && root.SwipeView.isCurrentItem
+    }
+
 
     ColumnLayout {
         anchors.topMargin: Metrics.margin(90)

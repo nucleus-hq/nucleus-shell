@@ -23,6 +23,7 @@ Singleton {
     readonly property HyprlandWorkspace focusedWorkspace: isHyprland ? Hyprland.focusedWorkspace : null
     readonly property HyprlandMonitor focusedMonitor: isHyprland ? Hyprland.focusedMonitor : null
     readonly property int focusedWorkspaceId: focusedWorkspace?.id ?? 1
+    readonly property string focusedMonitorName: focusedMonitor?.name ?? ""
     property real screenW: focusedMonitor ? focusedMonitor.width : 0
     property real screenH: focusedMonitor ? focusedMonitor.height : 0
     property real screenScale: focusedMonitor ? focusedMonitor.scale : 1

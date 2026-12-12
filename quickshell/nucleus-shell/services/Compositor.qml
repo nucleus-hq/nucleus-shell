@@ -31,6 +31,7 @@ Singleton {
     property bool isFullscreen: backend?.isFullscreen ?? false
     property string layout: backend?.layout ?? "Tiled"
     property int focusedWorkspaceId: backend?.focusedWorkspaceId ?? 1
+    property string focusedMonitorName: backend?.focusedMonitorName ?? "" // name of the monitor that has focus ("" if unknown)
     property var workspaces: backend?.workspaces ?? []
     property var windowList: backend?.windowList ?? []
     property bool initialized: backend?.initialized ?? true

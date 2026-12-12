@@ -55,6 +55,8 @@ Singleton {
         listProc.running = true;
     }
 
+    // ---- internals ---------------------------------------------------------------------------
+
     property bool _rescan: false
     property var _defaultsDone: ({})
 
@@ -152,6 +154,10 @@ Singleton {
     }
 
     // Make sure config.plugins.<id> exists and contains the plugin's declared defaults.
+    // Defaults are read one plugin at a time (queue) from PluginConfigData.qml.
+    property var _defaultsQueue: []
+    property string _defaultsCurrent: ""
+
     function _applyDefaults() {
         if (!Config.initialized)
             return;
@@ -161,8 +167,22 @@ Singleton {
             if (root._defaultsDone[e.pid])
                 continue;
             root._defaultsDone[e.pid] = true;
-            root._loadDefaults(e.pid, e.dir, e.hasConfig);
+
+            if (e.hasConfig)
+                root._defaultsQueue.push(e.pid);
+            else
+                root._mergeDefaults(e.pid, {});
         }
+        root._nextDefaults();
+    }
+
+    function _nextDefaults() {
+        if (defaultsProc.running || root._defaultsQueue.length === 0)
+            return;
+        root._defaultsCurrent = root._defaultsQueue.shift();
+        root._defaultsStreamed = false;
+        root._defaultsExited = false;
+        defaultsProc.running = true;
     }
 
     function _mergeDefaults(pid, defaults) {
@@ -176,42 +196,55 @@ Singleton {
             Config.updateKey(["plugins", pid], current);
     }
 
-    function _loadDefaults(pid, dir, hasConfig) {
-        if (!hasConfig) {
-            root._mergeDefaults(pid, {});
+    // PluginConfigData.qml may be a plain QtObject or a `pragma Singleton` one (the docs show the
+    // latter). A singleton can't be instantiated with createObject(), so the source is evaluated
+    // with that pragma removed - the same file works either way.
+    function _evalDefaults(pid, source) {
+        let defaults = {};
+        try {
+            const code = source.replace(/^\s*pragma\s+Singleton\s*$/m, "");
+            const url = ConfigUtils.fileUrl(root.pluginsDir + "/" + pid + "/PluginConfigData.qml");
+            const obj = Qt.createQmlObject(code, root, url);
+            const d = ConfigUtils.clone(obj.defaults);
+            if (d && typeof d === "object")
+                defaults = d;
+            obj.destroy();
+        } catch (e) {
+            console.warn("PluginManager: could not read the defaults of", pid, "-", e);
+        }
+        root._mergeDefaults(pid, defaults);
+    }
+
+    property string _defaultsText: ""
+    property bool _defaultsStreamed: false
+    property bool _defaultsExited: false
+
+    // Called by both the stdout and the exit handler; acts once both have happened, so the text can
+    // never be evaluated for the wrong plugin.
+    function _finishDefaults() {
+        if (!root._defaultsStreamed || !root._defaultsExited)
             return;
+        root._defaultsStreamed = false;
+        root._defaultsExited = false;
+        root._evalDefaults(root._defaultsCurrent, root._defaultsText);
+        root._nextDefaults();
+    }
+
+    Process {
+        id: defaultsProc
+        command: ["bash", root.script, "defaults", root._defaultsCurrent]
+
+        stdout: StdioCollector {
+            onStreamFinished: {
+                root._defaultsText = text;
+                root._defaultsStreamed = true;
+                root._finishDefaults();
+            }
         }
 
-        const comp = Qt.createComponent(ConfigUtils.fileUrl(dir + "/PluginConfigData.qml"));
-
-        const finish = function () {
-            let defaults = {};
-            if (comp.status === Component.Ready) {
-                const obj = comp.createObject(root);
-                if (obj) {
-                    try {
-                        const d = ConfigUtils.clone(obj.defaults);
-                        if (d && typeof d === "object")
-                            defaults = d;
-                    } catch (e) {
-                        console.warn("PluginManager: could not read defaults of", pid, e);
-                    }
-                    obj.destroy();
-                }
-            } else {
-                console.warn("PluginManager: PluginConfigData.qml of", pid, "failed to load:", comp.errorString());
-            }
-            root._mergeDefaults(pid, defaults);
-            comp.destroy();
-        };
-
-        if (comp.status === Component.Loading) {
-            comp.statusChanged.connect(function () {
-                if (comp.status !== Component.Loading)
-                    finish();
-            });
-        } else {
-            finish();
+        onExited: {
+            root._defaultsExited = true;
+            root._finishDefaults();
         }
     }
 

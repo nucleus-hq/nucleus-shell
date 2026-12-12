@@ -143,6 +143,7 @@ Singleton {
                 property bool tintIcons: false
                 property JsonObject animations: JsonObject {
                     property bool enabled: true
+                    property bool spinMediaArt: true // album art in the bar spins while playing (redraws the bar every frame)
                     property double durationScale: 1
                 }
                 property JsonObject transparency: JsonObject {
@@ -190,6 +191,7 @@ Singleton {
                         property int xPos: 0
                         property int yPos: 0
                         property bool animateHands: false
+                        property bool secondHand: true // the second hand forces a redraw every second; turn off to save power
                     }
                     property JsonObject slideshow: JsonObject {
                         property bool enabled: false

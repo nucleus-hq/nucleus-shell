@@ -9,6 +9,9 @@ import qs.services
 import qs.plugins
 
 ContentMenu {
+    // pick up colorscheme files added while the shell was running
+    onVisibleChanged: if (visible) Theme.reload()
+    Component.onCompleted: Theme.reload()
     title: "Appearance"
     description: "Adjust how the desktop looks like."
 
@@ -239,6 +242,14 @@ ContentMenu {
         }
 
         StyledSwitchOption {
+            title: "Second Hand"
+            description: "Show the second hand. It makes the clock redraw every second, so turning it off saves power."
+            prefField: "appearance.background.clock.secondHand"
+            enabled: Config.runtime.appearance.background.clock.isAnalog
+            opacity: enabled ? 1 : 0.8
+        }
+
+        StyledSwitchOption {
             title: "Rotate Clock Polygon"
             description: "Rotate the shape polygon of the analog clock."
             prefField: "appearance.background.clock.rotatePolygonBg"
@@ -351,6 +362,13 @@ ContentMenu {
             title: "Enabled"
             description: "Whether to enable or disable animations (applies everywhere in the shell)."
             prefField: "appearance.animations.enabled"
+        }
+        StyledSwitchOption {
+            title: "Spin Album Art"
+            description: "Spin the bar's album art while music plays. This redraws the bar on every frame, so turning it off saves power."
+            prefField: "appearance.animations.spinMediaArt"
+            enabled: Config.runtime.appearance.animations.enabled
+            opacity: enabled ? 1 : 0.8
         }
         NumberStepper {
             label: "Duration Scale"

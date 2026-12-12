@@ -18,7 +18,27 @@ Scope {
         id: window
 
         implicitWidth: 550
-        visible: true
+
+        // Only mapped while a popup is showing (plus a short hold for its fade-out), instead of a
+        // permanent full-height overlay surface that is empty almost all of the time.
+        readonly property bool hasPopups: window.mask.height > 0
+        property bool holdMapped: false
+        onHasPopupsChanged: {
+            if (hasPopups) {
+                unmapTimer.stop()
+                holdMapped = true
+            } else {
+                unmapTimer.restart()
+            }
+        }
+        visible: hasPopups || holdMapped
+
+        Timer {
+            id: unmapTimer
+            interval: 700
+            onTriggered: window.holdMapped = false
+        }
+
         color: "transparent"
         WlrLayershell.layer: WlrLayer.Overlay
         WlrLayershell.exclusionMode: ExclusionMode.Normal

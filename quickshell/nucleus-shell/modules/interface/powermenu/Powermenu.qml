@@ -132,14 +132,6 @@ PanelWindow {
 
     }
 
-    IpcHandler {
-        function toggle() {
-            togglepowermenu();
-        }
-
-        target: "powermenu"
-    }
-
     component PowerMenuButton: StyledButton {
         property string buttonIcon
 

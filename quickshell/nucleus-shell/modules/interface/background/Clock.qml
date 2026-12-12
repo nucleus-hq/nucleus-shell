@@ -142,6 +142,14 @@ Scope {
                 Item {
                     id: analogClockContainer
 
+                    // the second hand is the only thing that needs a 1s tick
+                    Demand {
+                        target: Time
+                        active: Config.runtime.appearance.background.clock.enabled
+                            && Config.runtime.appearance.background.clock.isAnalog
+                            && Config.runtime.appearance.background.clock.secondHand
+                    }
+
                     property int hours: parseInt(Time.format("hh"))
                     property int minutes: parseInt(Time.format("mm"))
                     property int seconds: parseInt(Time.format("ss"))
@@ -233,7 +241,7 @@ Scope {
 
                     // Second hand
                     StyledRect {
-                        visible: true
+                        visible: Config.runtime.appearance.background.clock.secondHand
                         width: 4
                         height: parent.height * 0.28
                         radius: Metrics.radius("full")

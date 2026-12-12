@@ -176,10 +176,9 @@ Scope {
                                 MouseArea {
                                     anchors.fill: parent
                                     enabled: modelData.page !== undefined
-                                    onClicked: {
-                                        root.selectedIndex = modelData.page
-                                        settingsStack.currentIndex = modelData.page
-                                    }
+                                    // settingsStack.currentIndex follows selectedIndex (don't assign it
+                                    // here: that would break the binding and the IPC "open <page>" path)
+                                    onClicked: root.selectedIndex = modelData.page
                                 }
                             }
                         }
@@ -199,19 +198,19 @@ Scope {
                     anchors.bottom: parent.bottom
                     currentIndex: root.selectedIndex
 
-                    BluetoothConfig    { Layout.fillWidth: true; Layout.fillHeight: true }
-                    NetworkConfig      { Layout.fillWidth: true; Layout.fillHeight: true }
-                    AudioConfig        { Layout.fillWidth: true; Layout.fillHeight: true }
-                    AppearanceConfig   { Layout.fillWidth: true; Layout.fillHeight: true }
-                    BarConfig          { Layout.fillWidth: true; Layout.fillHeight: true }
-                    DockConfig         { Layout.fillWidth: true; Layout.fillHeight: true }
-                    WallpaperConfig    { Layout.fillWidth: true; Layout.fillHeight: true }
-                    LauncherConfig     { Layout.fillWidth: true; Layout.fillHeight: true }
-                    NotificationConfig { Layout.fillWidth: true; Layout.fillHeight: true }
-                    Plugins            { Layout.fillWidth: true; Layout.fillHeight: true }
-                    Store              { Layout.fillWidth: true; Layout.fillHeight: true }
-                    MiscConfig         { Layout.fillWidth: true; Layout.fillHeight: true }
-                    About              { Layout.fillWidth: true; Layout.fillHeight: true }
+                    LazyPage { stack: settingsStack; page: 0; sourceComponent: BluetoothConfig {} }
+                    LazyPage { stack: settingsStack; page: 1; sourceComponent: NetworkConfig {} }
+                    LazyPage { stack: settingsStack; page: 2; sourceComponent: AudioConfig {} }
+                    LazyPage { stack: settingsStack; page: 3; sourceComponent: AppearanceConfig {} }
+                    LazyPage { stack: settingsStack; page: 4; sourceComponent: BarConfig {} }
+                    LazyPage { stack: settingsStack; page: 5; sourceComponent: DockConfig {} }
+                    LazyPage { stack: settingsStack; page: 6; sourceComponent: WallpaperConfig {} }
+                    LazyPage { stack: settingsStack; page: 7; sourceComponent: LauncherConfig {} }
+                    LazyPage { stack: settingsStack; page: 8; sourceComponent: NotificationConfig {} }
+                    LazyPage { stack: settingsStack; page: 9; sourceComponent: Plugins {} }
+                    LazyPage { stack: settingsStack; page: 10; sourceComponent: Store {} }
+                    LazyPage { stack: settingsStack; page: 11; sourceComponent: MiscConfig {} }
+                    LazyPage { stack: settingsStack; page: 12; sourceComponent: About {} }
                 }
             }
         }

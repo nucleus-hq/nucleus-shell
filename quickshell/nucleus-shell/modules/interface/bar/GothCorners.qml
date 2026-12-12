@@ -13,8 +13,27 @@ PanelWindow {
 
     property int opacity: 0
 
+    // The surface is only mapped while the corners are wanted (plus the fade-out time). When the
+    // effect is off this used to be a full-screen overlay window per monitor doing nothing.
+    property bool keepMapped: false
+    onOpacityChanged: {
+        if (opacity > 0) {
+            unmapTimer.stop()
+            keepMapped = true
+        } else {
+            unmapTimer.restart()
+        }
+    }
+    Component.onCompleted: keepMapped = opacity > 0
+
+    Timer {
+        id: unmapTimer
+        interval: Metrics.chronoDuration("large") + 150
+        onTriggered: root.keepMapped = false
+    }
+
     color: "transparent"
-    visible: Config.initialized
+    visible: Config.initialized && keepMapped
     WlrLayershell.layer: WlrLayer.Top
     exclusionMode: ExclusionMode.Ignore
 

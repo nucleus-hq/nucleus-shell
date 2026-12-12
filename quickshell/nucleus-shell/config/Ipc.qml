@@ -34,7 +34,7 @@ Scope {
     IpcHandler {
         target: "sidebarRight"
         function toggle() {
-            togglesidebarRight()
+            Globals.visiblility.sidebarRight = !Globals.visiblility.sidebarRight
         }
     }
 
@@ -49,8 +49,16 @@ Scope {
     IpcHandler {
         target: "sidebarLeft"
         function toggle() {
-            togglesidebarLeft()
+            Globals.visiblility.sidebarLeft = !Globals.visiblility.sidebarLeft
         }
+    }
+
+    // Lives here (not inside the Intelligence window) because that window is only created while
+    // it is open, and a handler has to exist to be able to open it.
+    IpcHandler {
+        target: "intelligence"
+        function openWindow() { Globals.states.intelligenceWindowOpen = true }
+        function closeWindow() { Globals.states.intelligenceWindowOpen = false }
     }
 
     // Handle Global IPCs

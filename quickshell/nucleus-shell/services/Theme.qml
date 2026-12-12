@@ -13,11 +13,11 @@ Singleton {
         Quickshell.execDetached(["notify-send", "Nucleus Shell", `Theme '${theme}' does not have a ${variant} variant.`, "--urgency=normal", "--expire-time=5000"]);
     }
 
-    Timer {
-        interval: 5000
-        repeat: true 
-        running: true 
-        onTriggered: loadThemes.running = true
+    // Re-scan the colorschemes folder (done at startup and whenever the Appearance page opens).
+    // There is no background polling: nothing changes this folder while the shell is idle.
+    function reload() {
+        if (!loadThemes.running)
+            loadThemes.running = true
     }
 
     Process {
@@ -45,7 +45,9 @@ Singleton {
 
                     map[base][variant] = name;
                 });
-                root.map = map;
+                // only publish real changes, so bound models aren't rebuilt (and reset) for nothing
+                if (JSON.stringify(map) !== JSON.stringify(root.map))
+                    root.map = map;
             }
         }
 

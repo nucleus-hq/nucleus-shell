@@ -102,6 +102,11 @@ Rectangle {
         Item {
             id: analogClockContainer
 
+            Demand {
+                target: Time
+                active: analogClockContainer.visible
+            }
+
             property int hours: parseInt(Time.format("hh"))
             property int minutes: parseInt(Time.format("mm"))
             property int seconds: parseInt(Time.format("ss"))

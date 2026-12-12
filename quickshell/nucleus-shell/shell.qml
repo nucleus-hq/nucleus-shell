@@ -82,10 +82,15 @@ ShellRoot {
         active: Contracts.dock.active && Config.runtime.dock.enabled
     }
 
+    // The chat window is only created while it is open (it rebuilds its state on open anyway)
+    LazyLoader {
+        active: Globals.states.intelligenceWindowOpen
+        Intelligence { }
+    }
+
     // Services
     Settings       { }
     Ipc            { }
-    Intelligence   { }
     UpdateNotifier { }
     PluginHost     { }
     ScreenCapture  { }

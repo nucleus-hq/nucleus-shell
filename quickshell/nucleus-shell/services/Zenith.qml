@@ -7,6 +7,8 @@ import qs.config
 import qs.modules.functions
 
 Singleton {
+    id: root
+
     // current state and shit
     property string currentChat: "default"
     property string currentModel: "gpt-4o-mini"
@@ -20,20 +22,37 @@ Singleton {
 
     // process to load data and talk to zenith
 
+    // Chat list: refreshed when a chat UI opens, after a reply, and (only while a chat UI is open,
+    // see Demand) every few seconds so chats created from the CLI show up. No polling while idle.
+    property int _refs: 0
+
+    function acquire() {
+        root._refs++
+        root.refreshChats()
+    }
+
+    function release() {
+        root._refs = Math.max(0, root._refs - 1)
+    }
+
+    function refreshChats() {
+        if (!listChatsProcess.running)
+            listChatsProcess.running = true
+    }
+
     Timer {
-        interval: 1000
-        repeat: true 
-        running: true 
-        onTriggered: listChatsProcess.running = true;
+        interval: 3000
+        repeat: true
+        running: root._refs > 0
+        onTriggered: root.refreshChats()
     }
 
     Process {
         id: listChatsProcess
         command: ["ls", FileUtils.trimFileProtocol(Directories.config) + "/zenith/chats"]
-        running: true
 
         stdout: StdioCollector {
-            onStreamFinished: chatsListed(text)
+            onStreamFinished: root.chatsListed(text)
         }
     }
 
@@ -62,6 +81,11 @@ Singleton {
                 if (text.trim() !== "")
                     aiReply(text.trim())
             }
+        }
+
+        onRunningChanged: {
+            if (!running)
+                root.refreshChats()
         }
     }
 

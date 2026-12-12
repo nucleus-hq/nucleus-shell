@@ -109,7 +109,8 @@ Item {
                 loops: Animation.Infinite
 
                 running: Mpris.isPlaying &&
-                         Config.runtime.appearance.animations.enabled
+                         Config.runtime.appearance.animations.enabled &&
+                         Config.runtime.appearance.animations.spinMediaArt
             }
         }
 

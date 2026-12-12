@@ -13,6 +13,7 @@ Singleton {
     property bool isFullscreen: false
     property string layout: "Tiled"
     property int focusedWorkspaceId: 1
+    property string focusedMonitorName: "" // output of the focused workspace
 
     property var workspaces: []
     property var workspaceCache: ({})
@@ -103,8 +104,10 @@ Singleton {
 
             list.push(data)
             workspaceCache[ws.id] = data
-            if (data.isFocused)
+            if (data.isFocused) {
                 focusedWorkspaceId = data.id
+                focusedMonitorName = data.output
+            }
         }
 
         list.sort((a, b) => a.id - b.id)
@@ -116,16 +119,83 @@ Singleton {
         const list = []
 
         for (const win of windowsData) {
-            list.push({
-                appId: win.app_id || "",
-                title: win.title || "",
-                workspaceId: win.workspace_id,
-                isFocused: win.is_focused === true
-            })
+            list.push(windowEntry(win))
         }
 
         windows = list
         stateChanged()
+    }
+
+    function windowEntry(win) {
+        return {
+            id: win.id,
+            appId: win.app_id || "",
+            title: win.title || "",
+            workspaceId: win.workspace_id,
+            isFocused: win.is_focused === true
+        }
+    }
+
+    // ---- incremental window updates -------------------------------------------------------
+    // niri already tells us exactly what changed. Re-requesting the whole window list from the
+    // compositor on every title change (terminals, browser tabs and chat apps change theirs all
+    // the time) made both niri and the shell do a full round trip + rebuild each time.
+
+    function upsertWindow(win) {
+        const entry = windowEntry(win)
+        const list = windows.slice()
+        const idx = list.findIndex(w => w.id === entry.id)
+        let changed = false
+
+        if (idx === -1) {
+            list.push(entry)
+            changed = true
+        } else {
+            const o = list[idx]
+            if (o.appId !== entry.appId || o.title !== entry.title
+                    || o.workspaceId !== entry.workspaceId || o.isFocused !== entry.isFocused) {
+                list[idx] = entry
+                changed = true
+            }
+        }
+
+        // a focused window means every other one is not
+        if (entry.isFocused) {
+            for (let i = 0; i < list.length; ++i) {
+                if (list[i].id !== entry.id && list[i].isFocused) {
+                    list[i] = Object.assign({}, list[i], { isFocused: false })
+                    changed = true
+                }
+            }
+        }
+
+        if (changed) {
+            windows = list
+            stateChanged()
+        }
+    }
+
+    function removeWindow(id) {
+        const list = windows.filter(w => w.id !== id)
+        if (list.length !== windows.length) {
+            windows = list
+            stateChanged()
+        }
+    }
+
+    function setFocusedWindow(id) {
+        let changed = false
+        const list = windows.map(w => {
+            const focused = id !== null && id !== undefined && w.id === id
+            if (w.isFocused === focused)
+                return w
+            changed = true
+            return Object.assign({}, w, { isFocused: focused })
+        })
+        if (changed) {
+            windows = list
+            stateChanged()
+        }
     }
 
     function recollectFocusedWindow(win) {
@@ -225,12 +295,14 @@ Singleton {
                         recollectWorkspaces(event.WorkspacesChanged.workspaces)
                     else if (event.WorkspaceActivated)
                         updateWorkspaces()
-                    else if (
-                        event.WindowFocusChanged ||
-                        event.WindowOpenedOrChanged ||
-                        event.WindowClosed
-                    )
-                        updateWindows()
+                    else if (event.WindowsChanged)
+                        recollectWindows(event.WindowsChanged.windows)
+                    else if (event.WindowOpenedOrChanged)
+                        upsertWindow(event.WindowOpenedOrChanged.window)
+                    else if (event.WindowClosed)
+                        removeWindow(event.WindowClosed.id)
+                    else if (event.WindowFocusChanged)
+                        setFocusedWindow(event.WindowFocusChanged.id)
                 } catch (e) {
                     console.warn("Niri event stream parse error:", e)
                 }

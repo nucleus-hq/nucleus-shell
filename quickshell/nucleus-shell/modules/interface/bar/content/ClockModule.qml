@@ -26,6 +26,12 @@ Item {
         implicitHeight: ConfigResolver.bar(screen?.name ?? "").modules.height
     }
 
+    // only tick every second when the configured format actually shows seconds
+    Demand {
+        target: Time
+        active: String(clockContainer.format).replace(/'[^']*'/g, "").indexOf("s") !== -1
+    }
+
     StyledText {
         id: textItem
         anchors.centerIn: parent

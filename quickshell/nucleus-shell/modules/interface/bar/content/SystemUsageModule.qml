@@ -10,6 +10,12 @@ Item {
     property bool isHorizontal: (ConfigResolver.bar(displayName).position === "top" || ConfigResolver.bar(displayName).position === "bottom")
 
     visible: ConfigResolver.bar(displayName).modules.systemUsage.enabled && haveWidth
+
+    // cpu / ram / temp are only polled while this module is actually shown
+    Demand {
+        target: SystemDetails
+        active: systemUsageContainer.visible
+    }
     Layout.alignment: Qt.AlignVCenter
 
     implicitWidth: bgRect.implicitWidth

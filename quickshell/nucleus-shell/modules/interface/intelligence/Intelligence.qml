@@ -185,15 +185,21 @@ FloatingWindow {
     visible: Globals.states.intelligenceWindowOpen
 
     onVisibleChanged: {
-        if (!visible) return;
+        if (!visible) {
+            // Closed with the window's own button: clear the flag too, otherwise it stays "open",
+            // the next openWindow() does nothing and the lazy loader never unloads the window.
+            // (FloatingWindow has no onClosing; a close from the compositor just hides it.)
+            Globals.states.intelligenceWindowOpen = false;
+            return;
+        }
         chatsInitialized = false;
         messageModel.clear();
     }
 
-    IpcHandler {
-        function openWindow()  { Globals.states.intelligenceWindowOpen = true;  }
-        function closeWindow() { Globals.states.intelligenceWindowOpen = false; }
-        target: "intelligence"
+    // chat list is only refreshed while this window is open
+    Demand {
+        target: Zenith
+        active: appWin.visible
     }
 
     ListModel { id: messageModel }

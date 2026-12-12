@@ -50,11 +50,30 @@ Item {
         return "battery_0_bar";
     }
 
+    // Refresh when upower reports a change (like Network does with `nmcli monitor`), plus a slow
+    // fallback poll in case the monitor isn't available. No more `upower -d` every 10 seconds.
     Timer {
-        interval: 10000
+        id: fallbackPoll
+        interval: 120000
         running: true
         repeat: true
         onTriggered: upowerProc.running = true
+    }
+
+    // events usually arrive in bursts, so wait a moment and refresh once
+    Timer {
+        id: debounce
+        interval: 1000
+        onTriggered: upowerProc.running = true
+    }
+
+    Process {
+        id: upowerMonitor
+        command: ["upower", "--monitor"]
+        running: true
+        stdout: SplitParser {
+            onRead: debounce.restart()
+        }
     }
 
     Process {
